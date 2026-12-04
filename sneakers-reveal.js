@@ -47,6 +47,16 @@
  *                             characters float over the page, as in the
  *                             film (best on dark pages).
  *   data-once="session"       run only once per browser session
+ *   data-toast="<strong>Relax.</strong> That was only the page intro."
+ *                             HTML for a small message box shown when the
+ *                             effect ends (finished or skipped). Empty by
+ *                             default, which shows nothing. The HTML is
+ *                             inserted as written, so only put markup you
+ *                             wrote yourself here, never visitor input.
+ *   data-toast-ms="6000"      how long the message stays. 0 keeps it up
+ *                             until the visitor closes it.
+ *   data-toast-position="bottom-right"
+ *                             top or bottom, plus left, center, or right
  *   data-easter-eggs='["SETEC ASTRONOMY","TOO MANY SECRETS"]'
  *                             strings hidden among the random characters.
  *                             Each is placed once, at a random spot,
@@ -87,6 +97,9 @@
 		maxWaitMs: 8000,
 		style: "tiles",
 		once: "",
+		toast: "",
+		toastMs: 6000,
+		toastPosition: "bottom-right",
 		easterEggs: [],
 		easterEggCount: 0,
 		blankChance: 0.14,
@@ -164,6 +177,109 @@
 		}
 	}
 
+	// --- toast: an optional message shown once the effect is over ---
+	var toastBox = null;
+	var toastTimer = 0;
+
+	function removeToast() {
+		window.clearTimeout( toastTimer );
+		if ( toastBox && toastBox.parentNode ) {
+			toastBox.parentNode.removeChild( toastBox );
+		}
+		toastBox = null;
+	}
+
+	function hideToast() {
+		var box = toastBox;
+		window.clearTimeout( toastTimer );
+		if ( !box ) {
+			return;
+		}
+		box.style.opacity = "0";
+		toastTimer = window.setTimeout( function() {
+			if ( toastBox === box ) {
+				removeToast();
+			}
+		}, 350 );
+	}
+
+	// All styling is applied through element.style, which a strict
+	// Content-Security-Policy allows. Override it from a stylesheet with
+	// .sneakers-reveal-toast { ... !important }.
+	function showToast( settings ) {
+		var box = document.createElement( "div" );
+		var content = document.createElement( "div" );
+		var close = document.createElement( "button" );
+		var position = String( settings.toastPosition ).toLowerCase();
+		var style = box.style;
+
+		function startTimer() {
+			window.clearTimeout( toastTimer );
+			if ( settings.toastMs > 0 ) {
+				toastTimer = window.setTimeout( hideToast, settings.toastMs );
+			}
+		}
+
+		removeToast();
+
+		box.className = "sneakers-reveal-toast";
+		box.setAttribute( "role", "status" );
+		box.setAttribute( "aria-live", "polite" );
+		style.position = "fixed";
+		style.zIndex = "2147483646";
+		style.boxSizing = "border-box";
+		style.maxWidth = "min(26em, calc(100vw - 2em))";
+		style.padding = "0.9em 2.8em 0.9em 1.1em";
+		style.background = settings.background;
+		style.color = settings.color;
+		style.border = "1px solid " + settings.color;
+		style.font = "16px/1.45 " + settings.font;
+		style.boxShadow = "0 6px 24px rgba(0, 0, 0, 0.45)";
+		style.opacity = "0";
+		style.transition = "opacity 300ms ease";
+		style[ position.indexOf( "top" ) !== -1 ? "top" : "bottom" ] = "1em";
+		if ( position.indexOf( "left" ) !== -1 ) {
+			style.left = "1em";
+		} else if ( position.indexOf( "center" ) !== -1 ) {
+			style.left = "50%";
+			style.transform = "translateX(-50%)";
+		} else {
+			style.right = "1em";
+		}
+
+		content.className = "sneakers-reveal-toast-content";
+		content.innerHTML = settings.toast;
+
+		close.type = "button";
+		close.className = "sneakers-reveal-toast-close";
+		close.setAttribute( "aria-label", "Dismiss" );
+		close.textContent = "x";
+		close.style.position = "absolute";
+		close.style.top = "0.35em";
+		close.style.right = "0.45em";
+		close.style.padding = "0.2em 0.5em";
+		close.style.border = "0";
+		close.style.background = "transparent";
+		close.style.color = "inherit";
+		close.style.font = "inherit";
+		close.style.cursor = "pointer";
+		close.addEventListener( "click", hideToast );
+
+		// hovering pauses the countdown so the message can be read
+		box.addEventListener( "mouseenter", function() {
+			window.clearTimeout( toastTimer );
+		} );
+		box.addEventListener( "mouseleave", startTimer );
+
+		box.appendChild( content );
+		box.appendChild( close );
+		( document.body || document.documentElement ).appendChild( box );
+		toastBox = box;
+		void box.offsetWidth;		// commit the starting opacity so the fade-in runs
+		style.opacity = "1";
+		startTimer();
+	}
+
 	function run( overrides ) {
 		if ( running ) {
 			return false;
@@ -174,6 +290,8 @@
 
 		var settings = readSettings( overrides );
 		var floatStyle = settings.style === "float";
+
+		removeToast();		// a replay clears any message left from the last run
 
 		// --- grid geometry, in device pixels so cell edges never leave seams ---
 		var dpr = window.devicePixelRatio || 1;
@@ -395,6 +513,9 @@
 				canvas.parentNode.removeChild( canvas );
 			}
 			running = false;
+			if ( String( settings.toast ).trim().length ) {
+				showToast( settings );
+			}
 			document.dispatchEvent( new CustomEvent( "sneakersreveal:done" ) );
 		}
 
@@ -510,7 +631,7 @@
 		return true;
 	}
 
-	window.SneakersReveal = { run: run };
+	window.SneakersReveal = { run: run, hideToast: hideToast };
 
 	// --- auto-run on page load ---
 	var autoSettings = readSettings();

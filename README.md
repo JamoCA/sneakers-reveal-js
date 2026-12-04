@@ -115,6 +115,42 @@ How they are placed:
 
 When using the JSON form, wrap the attribute in single quotes so the double quotes inside it are left alone.
 
+### Closing message
+
+A black screen full of scrolling characters can look like something has gone wrong. You can show a short message when the effect ends to let visitors know it was intentional.
+
+```html
+<script src="/js/sneakers-reveal.js"
+	data-toast="&lt;strong&gt;Relax, nothing was hacked.&lt;/strong&gt;&lt;br&gt;That was only the page intro."></script>
+```
+
+| Attribute | Default | What it does |
+|---|---|---|
+| `data-toast` | (empty) | HTML for the message. Empty shows nothing. |
+| `data-toast-ms` | `6000` | How long the message stays, in milliseconds. `0` keeps it up until the visitor closes it. |
+| `data-toast-position` | `bottom-right` | `top` or `bottom`, combined with `left`, `center`, or `right`. For example `top-center`. |
+
+How it behaves:
+
+- It appears when the effect ends, whether the effect finished on its own or the visitor skipped it. It does not appear when the effect never ran.
+- It fades out by itself, and it has a close button. Hovering over it pauses the countdown.
+- It uses the same colors and font as the effect.
+- No other library is needed. It is not connected to toastr or any other notification plugin.
+
+Writing the HTML:
+
+- Inside an attribute, write `<` as `&lt;` and `>` as `&gt;`, as in the example above. From JavaScript you can pass plain HTML: `SneakersReveal.run( { toast: "<strong>Relax.</strong>" } )`.
+- The HTML is inserted exactly as written. Only use markup you wrote yourself. Never build it from visitor input such as a URL parameter or a form field.
+
+To restyle it, target `.sneakers-reveal-toast` in your stylesheet. The script sets its styles directly on the element, so your rules need `!important`:
+
+```css
+.sneakers-reveal-toast {
+	border-radius: 6px !important;
+	font-family: Georgia, serif !important;
+}
+```
+
 ## Two styles
 
 **`tiles`** (default). Each character sits on its own black tile. Removing a character removes its tile, which punches a hole through to the page. This works over any page, light or dark.
@@ -154,6 +190,8 @@ window.SneakersReveal.run( {
 ```
 
 Setting names are the attribute names in camelCase without the `data-` prefix, so `data-reveal-ms` becomes `revealMs`.
+
+`window.SneakersReveal.hideToast()` closes the closing message early, if one is showing.
 
 `run()` returns `true` if the effect started. It returns `false` if the effect is already running or the visitor has reduced motion turned on.
 
