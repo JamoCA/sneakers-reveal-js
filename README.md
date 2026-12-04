@@ -15,7 +15,7 @@ It is one JavaScript file with no dependencies. It works on top of any page and 
 </head>
 ```
 
-That is the whole install. Open `demo.html` in a browser to see it running.
+That is the whole install. See it running in the [live demo](https://jamoca.github.io/sneakers-reveal-js/), or open `index.html` from this repository in a browser.
 
 Two rules for the script tag:
 
